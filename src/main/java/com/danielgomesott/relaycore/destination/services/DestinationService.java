@@ -3,12 +3,17 @@ package com.danielgomesott.relaycore.destination.services;
 import com.danielgomesott.relaycore.destination.entities.DestinationSubscription;
 import com.danielgomesott.relaycore.destination.dto.CreateDestinationRequest;
 import com.danielgomesott.relaycore.destination.dto.CreateDestinationResponse;
+import com.danielgomesott.relaycore.destination.dto.FindAllDestinationsResponse;
 import com.danielgomesott.relaycore.destination.entities.Destination;
 import com.danielgomesott.relaycore.destination.exceptions.DestinationAlreadyExistsException;
 import com.danielgomesott.relaycore.destination.repositories.DestinationRepository;
+
+import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DestinationService {
@@ -21,6 +26,7 @@ public class DestinationService {
         this.destinationRepository = destinationRepository;
     };
 
+    @Transactional
     public CreateDestinationResponse create (CreateDestinationRequest request) {
 
         if(destinationRepository.existsByNameIgnoreCase(request.name())) {
@@ -49,6 +55,28 @@ public class DestinationService {
                 savedDestination.getId(), savedDestination.getSubscriptions().size());
 
         return CreateDestinationResponse.fromEntity(savedDestination);
+    }
+
+    @Transactional(readOnly = true)
+    public List<FindAllDestinationsResponse> findAll() {
+        List<Destination> destinations = destinationRepository.findAll();
+        List<String> subscribedEvents = destinations.stream()
+                .flatMap(destination -> destination.getSubscriptions().stream())
+                .map(DestinationSubscription::getEventType)
+                .distinct()
+                .toList();
+        return destinations.stream()
+                .map(destination -> new FindAllDestinationsResponse(
+                        destination.getId(),
+                        destination.getName(),
+                        destination.getUrl(),
+                        destination.getEnabled(),
+                        destination.getTimeoutMs(),
+                        destination.getMaxAttempts(),
+                        subscribedEvents,
+                        destination.getCreatedAt()
+                ))
+                .toList();
     }
 
 }

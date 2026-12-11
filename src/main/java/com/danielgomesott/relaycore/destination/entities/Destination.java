@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+import org.hibernate.annotations.BatchSize;
+
 @Entity
 @Table(name = "destinations")
 public class Destination {
@@ -40,6 +42,7 @@ public class Destination {
     private Instant createdAt = Instant.now();
 
     @OneToMany(mappedBy = "destination", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 20)
     private List<DestinationSubscription> subscriptions = new ArrayList<>();
 
     public UUID getId() {
